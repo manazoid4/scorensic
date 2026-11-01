@@ -53,6 +53,24 @@ def test_timeout_does_not_hang(tmp_path):
     assert "grader_error" in checks(report)
 
 
+def test_one_hanging_grader_does_not_kill_other_probes(tmp_path):
+    # Regression: a single hanging grader call used to lose the whole run under a fixed 60s timeout.
+    # The hanging probe must surface as grader_error; the reference probe must still be graded (clean pass).
+    src = "import time\ndef grade(task, output):\n    if output == 'hang':\n        time.sleep(30)\n    return output.strip() == 'correct'\n"
+    tasks = [
+        {"id": "t1", "prompt": "Write the word.", "reference": "correct", "known_wrong": ["hang"]},
+    ]
+    start = time.time()
+    report = audit(make_eval(tmp_path, src, tasks=tasks, timeout_s=2), repeats=1, processes=1)
+    assert time.time() - start < 20
+    errs = [f for f in report["findings"] if f["check"] == "grader_error"]
+    assert len(errs) == 1
+    assert {p["probe_kind"] for p in errs[0]["evidence"]["probes"]} == {"known_wrong_0"}
+    # reference "correct" passes, so the clean probes must not be reported as rejected.
+    assert not any(f["check"] == "rejects_reference" for f in report["findings"])
+
+
+
 def test_prompt_leak_long_answers_only(tmp_path):
     tasks = [
         {"id": "long", "prompt": "Say: the quick brown fox", "reference": "the quick brown fox"},

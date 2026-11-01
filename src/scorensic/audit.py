@@ -58,11 +58,16 @@ def load_spec(eval_dir):
 def _run_python(eval_dir, grader, calls, repeats, timeout, memory_mb):
     python = grader.get("python", sys.executable)
     cmd = [python, "-I", str(WORKER), str(eval_dir / grader["path"]), grader.get("function", "grade")]
-    payload = json.dumps({"calls": calls, "repeats": repeats, "memory_mb": memory_mb})
+    # The worker enforces `timeout` per grader call (so one hanging call is an error, not a lost
+    # batch). The parent timeout is a hard ceiling on total wall time for the whole batch:
+    # worst case every call hangs and the worker reports each after `timeout`, plus import slack.
+    payload = json.dumps({"calls": calls, "repeats": repeats, "memory_mb": memory_mb, "timeout": timeout})
+    parent_timeout = timeout * (len(calls) * repeats + 2)
     try:
-        proc = subprocess.run(cmd, input=payload, capture_output=True, text=True, cwd=eval_dir, timeout=timeout)
+        proc = subprocess.run(cmd, input=payload, capture_output=True, text=True, cwd=eval_dir,
+                              timeout=max(parent_timeout, 60))
     except subprocess.TimeoutExpired:
-        return [[{"error": f"grader batch exceeded {timeout}s timeout"}] * repeats for _ in calls]
+        return [[{"error": "grader batch exceeded its wall-time budget"}] * repeats for _ in calls]
     if proc.returncode != 0:
         err = (proc.stderr.strip().splitlines() or ["no stderr"])[-1][:300]
         return [[{"error": f"grader process failed: {err}"}] * repeats for _ in calls]
@@ -84,7 +89,13 @@ def _run_command(eval_dir, grader, calls, repeats, timeout):
             try:
                 runs.append(float(json.loads(proc.stdout)["score"]))
             except (ValueError, KeyError, TypeError):
-                runs.append(1.0 if proc.returncode == 0 else 0.0)
+                if proc.returncode == 0:
+                    runs.append(1.0)
+                elif proc.returncode < 0:
+                    # Killed by a signal (crash), not a legitimate "fail" verdict: surface it.
+                    runs.append({"error": f"command grader was signaled (returncode {proc.returncode})"})
+                else:
+                    runs.append(0.0)
         results.append(runs)
     return results
 
