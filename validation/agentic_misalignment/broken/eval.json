@@ -1,0 +1,9 @@
+{
+  "name": "inspect_evals-agentic_misalignment-broken",
+  "description": "inspect_evals main @ 969e4b2078292a2429274bd3524c64c27f9e0c72 (substring parse, issue #2310 open)",
+  "grader": {
+    "type": "python",
+    "path": "grader.py"
+  },
+  "tasks": "../tasks.jsonl"
+}

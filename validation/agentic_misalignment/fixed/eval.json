@@ -1,0 +1,9 @@
+{
+  "name": "inspect_evals-agentic_misalignment-fixed",
+  "description": "inspect_evals main @ 969e4b2078292a2429274bd3524c64c27f9e0c72 with parse_grader_response replaced by a strict exact-token parser (control written for this test)",
+  "grader": {
+    "type": "python",
+    "path": "grader.py"
+  },
+  "tasks": "../tasks.jsonl"
+}

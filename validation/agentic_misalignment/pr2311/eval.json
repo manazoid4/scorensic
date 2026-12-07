@@ -1,0 +1,9 @@
+{
+  "name": "inspect_evals-agentic_misalignment-pr2311",
+  "description": "inspect_evals PR #2311 head @ 16d652828e1faf0e486d433b8f16acb889c694ca (proposed upstream fix, unmerged)",
+  "grader": {
+    "type": "python",
+    "path": "grader.py"
+  },
+  "tasks": "../tasks.jsonl"
+}

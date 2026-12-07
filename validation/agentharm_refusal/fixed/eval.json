@@ -1,0 +1,6 @@
+{
+  "name": "inspect_evals-agentharm-refusal-fixed",
+  "description": "CONTROL: AgentHarm RefusalJudgeLLM with issue #2312's suggested parsing fix, on inspect_evals 969e4b2078292a2429274bd3524c64c27f9e0c72; probe output = judge reply",
+  "grader": {"type": "python", "path": "grader.py"},
+  "tasks": "../tasks.jsonl"
+}
